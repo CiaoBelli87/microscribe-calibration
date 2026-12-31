@@ -8,29 +8,51 @@ ROOT=Path(__file__).resolve().parent / 'assets'
 FACES=json.loads((ROOT/'faces.json').read_text(encoding='utf-8'))
 class App(tk.Tk):
     def __init__(self):
-        super().__init__(); self.title('MicroScribe Calibration Lab | Prototype 0.3'); self.geometry('1190x790'); self.minsize(960,650)
+        super().__init__(); self.title('MicroScribe Calibration Lab | Prototype 0.3.2'); self.geometry('1190x790'); self.minsize(960,650)
         self.p=None; self.corrected=None; self.report=None; self.info={}; self.rows=[]; self.latest=None; self.events=queue.Queue(); self.stop=threading.Event(); self.worker=None; self.sim=False; self.busy=False; self.last_button=0; self.nav_expanded=True; self.arm_points=None
         self.option_add('*Font',('Segoe UI',10)); self.configure(bg='#101e30'); style=ttk.Style(self); style.theme_use('clam'); style.configure('.',background='#14273b',foreground='#e4edf8',fieldbackground='#0d1c2d'); style.configure('TButton',padding=6,background='#24465f');style.map('TButton',background=[('active','#315979')]);style.configure('Treeview',rowheight=25,background='#102136',fieldbackground='#102136',foreground='#e4edf8');style.configure('Treeview.Heading',background='#24465f',foreground='#e4edf8');style.map('Treeview',background=[('selected','#166bc7')]);style.configure('TCombobox',foreground='#e4edf8',fieldbackground='#102136');style.map('TCombobox',fieldbackground=[('readonly','#102136')],foreground=[('readonly','#e4edf8')])
         top=tk.Frame(self,bg='#17324a',padx=16,pady=12);top.pack(fill='x');tk.Label(top,text='MICROSCRIBE / CALIBRATION LAB',fg='white',bg='#17324a',font=('Segoe UI',18,'bold')).pack(side='left'); self.nav_toggle=tk.Button(top,text='☰  Hide menu',command=self.toggle_nav,bg='#24465f',fg='white',activebackground='#315979',activeforeground='white',relief='flat',padx=10,pady=4);self.nav_toggle.pack(side='left',padx=18);self.status=tk.Label(top,text='OFFLINE',fg='#f8d995',bg='#17324a');self.status.pack(side='right')
         bar=ttk.Frame(self,padding=10);bar.pack(fill='x');ttk.Label(bar,text='COM port').pack(side='left');self.port=ttk.Combobox(bar,width=13);self.port.pack(side='left',padx=5);self.refresh();ttk.Button(bar,text='Refresh',command=self.refresh).pack(side='left');self.baud=ttk.Combobox(bar,width=10,values=[9600,19200,38400,57600,115200],state='readonly');self.baud.set('38400');self.baud.pack(side='left',padx=5);ttk.Button(bar,text='Connect',command=self.connect).pack(side='left');ttk.Button(bar,text='Disconnect',command=self.disconnect).pack(side='left',padx=4);ttk.Button(bar,text='Synthetic demo',command=self.demo).pack(side='left');ttk.Button(bar,text='Open session',command=self.load).pack(side='right');ttk.Button(bar,text='Save session',command=self.save).pack(side='right',padx=4)
         self.device=ttk.Label(self,text='Home arm with standard stylus before connecting. Close MUS first.',padding=(12,4));self.device.pack(fill='x'); self.workspace=ttk.Frame(self);self.workspace.pack(fill='both',expand=True,padx=8,pady=8)
-        self.sidebar=tk.Frame(self.workspace,bg='#17324a',width=195);self.sidebar.pack(side='left',fill='y',padx=(0,8));self.sidebar.pack_propagate(False)
+        # Explicit grid columns prevent platform-specific pack negotiation from
+        # allocating the same notebook width when the navigation collapses.
+        self.workspace.grid_rowconfigure(0,weight=1)
+        self.workspace.grid_columnconfigure(0,weight=0,minsize=203)
+        self.workspace.grid_columnconfigure(1,weight=1)
+        self.sidebar=tk.Frame(self.workspace,bg='#17324a',width=195)
+        self.sidebar.grid(row=0,column=0,sticky='nsew',padx=(0,8))
+        self.sidebar.pack_propagate(False)
+        self.content=ttk.Frame(self.workspace)
+        self.content.grid(row=0,column=1,sticky='nsew')
+        self.content.grid_columnconfigure(0,weight=1)
+        self.content.grid_rowconfigure(1,weight=1)
+        self.content.grid_propagate(False)
         style.layout('TNotebook.Tab',[])
-        self.nb=ttk.Notebook(self.workspace);self.nb.pack(side='left',fill='both',expand=True)
+        self.nb=ttk.Notebook(self.content);self.nb.grid(row=1,column=0,sticky='nsew')
         self.nav_items=[('01','Arm'),('02','SPAT Test'),('03','Cube Test'),('04','Solve & validate')];self.nav_buttons=[]
         for i,(short,label) in enumerate(self.nav_items):
             b=tk.Button(self.sidebar,text=f'{short}  {label}',anchor='w',bg='#17324a',fg='white',activebackground='#315979',activeforeground='white',relief='flat',padx=12,pady=12,command=lambda i=i:self.nb.select(i));b.pack(fill='x');self.nav_buttons.append(b)
         self.nb.bind('<<NotebookTabChanged>>',self.sync_nav);self.bind('<Control-b>',self.toggle_nav)
         live=ttk.Frame(self.nb,padding=12);spat=ttk.Frame(self.nb,padding=12);cube=ttk.Frame(self.nb,padding=12);fit=ttk.Frame(self.nb,padding=12)
         for f,t in [(live,'Arm'),(spat,'SPAT Test'),(cube,'Cube Test'),(fit,'Solve & validate')]: self.nb.add(f,text=t)
-        self.primary=ttk.Frame(self.workspace);self.primary.pack(side='top',fill='x',before=self.nb)
+        self.primary=ttk.Frame(self.content);self.primary.grid(row=0,column=0,sticky='ew')
         for i,t in enumerate(('Arm','SPAT Test','Cube Test')):ttk.Button(self.primary,text=t,command=lambda i=i:self.nb.select(i)).pack(side='left',fill='x',expand=True,padx=3,pady=3)
-        self.nb.pack_configure(side='top')
-        self.xyz=tk.StringVar(value='No live sample');ttk.Label(live,text='ARM • Live geometry and encoder readings',font=('Segoe UI',15,'bold')).pack(anchor='w',pady=(0,10));view=ttk.Frame(live);view.pack(fill='both',expand=True);drawing=ttk.Frame(view);drawing.pack(side='left',fill='both',expand=True);readings=ttk.Frame(view,width=380);readings.pack(side='right',fill='y',padx=(12,0));ttk.Label(readings,textvariable=self.xyz,wraplength=355).pack(anchor='w');self.jtree=ttk.Treeview(readings,columns=('count','angle','step'),show='tree headings',height=5);self.jtree.heading('#0',text='Joint');
+        self.xyz=tk.StringVar(value='No live sample');ttk.Label(live,text='ARM • Live geometry and encoder readings',font=('Segoe UI',15,'bold')).pack(anchor='w',pady=(0,10));view=ttk.Frame(live);view.pack(fill='both',expand=True)
+        view.grid_columnconfigure(0,weight=1)
+        view.grid_columnconfigure(1,weight=0)
+        view.grid_rowconfigure(0,weight=1)
+        drawing=ttk.Frame(view)
+        drawing.grid(row=0,column=0,sticky='nsew')
+        drawing.pack_propagate(False)
+        readings=ttk.Frame(view,width=380)
+        readings.grid(row=0,column=1,sticky='ns',padx=(12,0));ttk.Label(readings,textvariable=self.xyz,wraplength=355).pack(anchor='w');self.jtree=ttk.Treeview(readings,columns=('count','angle','step'),show='tree headings',height=5);self.jtree.heading('#0',text='Joint');
         for col,label in [('count','Raw count'),('angle','Angle (°)'),('step','Encoder step (°)')]:self.jtree.heading(col,text=label);self.jtree.column(col,width=85)
         self.jtree.column('#0',width=125);self.jtree.pack(fill='x',pady=8)
         for i,n in enumerate(NAMES):self.jtree.insert('','end',iid=str(i),text=f'J{i+1}  {n}')
-        self.canvas=tk.Canvas(drawing,bg='#0d1c2d',height=310,highlightthickness=1,highlightbackground='#b9c4ce');self.canvas.pack(fill='both',expand=True);self.canvas.bind('<Configure>',self.redraw_arm);ttk.Label(drawing,text='XZ projection of factory model. Joint positions are calculated, not independently measured.').pack(anchor='w',pady=4)
+        self.canvas=tk.Canvas(drawing,bg='#0d1c2d',width=1,height=310,highlightthickness=1,highlightbackground='#b9c4ce');self.canvas.bind('<Configure>',self.redraw_arm);self.arm_caption=ttk.Label(drawing,text='XZ projection of factory model. Joint positions are calculated, not independently measured.',wraplength=280)
+        self.arm_caption.pack(side='bottom',fill='x',pady=4)
+        self.canvas.pack(side='top',fill='both',expand=True)
+        drawing.bind('<Configure>',lambda e:self.arm_caption.configure(wraplength=max(1,e.width-8)))
         self.geometry_text=tk.StringVar(value='Connect or load a session to read factory geometry.')
         ttk.Label(readings,text='Factory geometry',font=('Segoe UI',12,'bold')).pack(anchor='w',pady=(16,6));ttk.Label(readings,textvariable=self.geometry_text,justify='left').pack(anchor='w')
         self.pedal=tk.BooleanVar(value=False);self.targets={'seat':tk.StringVar(value='P1'),'face':tk.StringVar(value='F1')};self.splits={k:tk.StringVar(value='fit') for k in self.targets};self.tables={};self.summaries={}
@@ -56,7 +78,9 @@ class App(tk.Tk):
         self.tick_id=self.after(80,self.tick);self.protocol('WM_DELETE_WINDOW',self.quit_app)
     def toggle_nav(self,event=None):
         self.nav_expanded=not self.nav_expanded
-        self.sidebar.configure(width=195 if self.nav_expanded else 52)
+        width=195 if self.nav_expanded else 52
+        self.sidebar.configure(width=width)
+        self.workspace.grid_columnconfigure(0,minsize=width+8)
         self.nav_toggle.configure(text='☰  Hide menu' if self.nav_expanded else '☰  Show menu')
         self.sync_nav()
         return 'break'

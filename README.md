@@ -1,6 +1,6 @@
 # MicroScribe Calibration Lab — GitHub Windows build project
 
-Source-based calibration prototype v0.3, reorganised for automated Windows
+Source-based calibration prototype v0.3.2 (Windows sidebar layout fix), reorganised for automated Windows
 EXE builds. Supports the legacy five-axis RS-232 MicroScribe DH0.5 protocol.
 The arm, SPAT, cube and solver workspaces are preserved. The supplied STL
 is bundled as-is. The approved dashboard image is a design reference;
@@ -59,8 +59,8 @@ To publish both EXEs permanently in GitHub Releases rather than retaining
 the build artifacts for 30 days, push a version tag:
 
 ```bash
-git tag v0.3.1
-git push origin v0.3.1
+git tag v0.3.2
+git push origin v0.3.2
 ```
 
 The release job requires both builds to succeed and publishes the EXEs

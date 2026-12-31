@@ -15,3 +15,22 @@
 - No Windows build was executed here. GitHub execution, dependencies,
   the frozen EXE, old-OS compatibility and physical serial hardware
   remain pending.
+
+## Sidebar layout fix (v0.3.2)
+
+The user-supplied Windows runner log showed 13/14 passing source tests;
+test_navigation_and_resize failed (canvas 536 px before and after toggle).
+The build was correctly halted before packaging.
+
+- Replaced mixed pack direction geometry in the outer workspace with a
+  two-column grid and independent content container.
+- Made the Arm drawing a weighted column with a non-propagating frame;
+  readings remain a separate natural-width column.
+- Sidebar stays 195 px expanded / 52 px collapsed, with the 8 px gap.
+- The GUI test now waits for mapped widgets/layout events and asserts
+  sidebar widths, content growth, at least 140 px of recovered canvas
+  width and return to the exact initial widths. No skip or disabled test.
+- All 10 numerical and serial-replay tests passed again locally.
+- The preparation environment has no working graphical display, so
+  this revised GUI test and the Windows executable build are pending
+  GitHub Actions verification.
