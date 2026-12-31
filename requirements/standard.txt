@@ -1,0 +1,6 @@
+# Python 3.12.10 x64, standard Windows build
+numpy==1.26.4
+scipy==1.13.1
+pyserial==3.5
+pyinstaller==6.11.1
+pyinstaller-hooks-contrib==2024.10

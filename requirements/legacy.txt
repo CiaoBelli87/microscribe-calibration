@@ -1,0 +1,6 @@
+# Python 3.8.10 x64, experimental Windows 7 target
+numpy==1.24.4
+scipy==1.10.1
+pyserial==3.5
+pyinstaller==5.13.2
+pyinstaller-hooks-contrib==2023.8

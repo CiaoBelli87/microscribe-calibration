@@ -1,0 +1,17 @@
+test_cube (tests.test_core.Test.test_cube) ... ok
+test_degenerate (tests.test_core.Test.test_degenerate) ... ok
+test_packet (tests.test_core.Test.test_packet) ... ok
+test_seats (tests.test_core.Test.test_seats) ... ok
+test_corrupt_frame_rejected (tests.test_validation.Validation.test_corrupt_frame_rejected) ... ok
+test_independent_transform (tests.test_validation.Validation.test_independent_transform) ... ok
+test_quantized_recovery (tests.test_validation.Validation.test_quantized_recovery) ... ok
+test_serial_replay (tests.test_validation.Validation.test_serial_replay) ... ok
+test_wrong_format_closes (tests.test_validation.Validation.test_wrong_format_closes) ... ok
+test_wrong_product_closes (tests.test_validation.Validation.test_wrong_product_closes) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 2.334s
+
+OK
+Cube test: {'A2 upper arm (mm)': 4.000000116547943, 'J2 shoulder zero (deg)': 0.5999997279736022} check RMS: 4.2496395067217914e-07
+Quantized: {'A2 upper arm (mm)': 4.0048705690684345, 'J2 shoulder zero (deg)': 0.5984115916533315} check RMS: 3.710758949805583 0.06809661027114865

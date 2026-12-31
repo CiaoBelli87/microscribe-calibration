@@ -1,0 +1,21 @@
+test_cube (test_core.Test.test_cube) ... ok
+test_degenerate (test_core.Test.test_degenerate) ... ok
+test_packet (test_core.Test.test_packet) ... ok
+test_seats (test_core.Test.test_seats) ... ok
+test_corrupt_frame_rejected (test_validation.Validation.test_corrupt_frame_rejected) ... ok
+test_independent_transform (test_validation.Validation.test_independent_transform) ... ok
+test_quantized_recovery (test_validation.Validation.test_quantized_recovery) ... ok
+test_serial_replay (test_validation.Validation.test_serial_replay) ... ok
+test_wrong_format_closes (test_validation.Validation.test_wrong_format_closes) ... ok
+test_wrong_product_closes (test_validation.Validation.test_wrong_product_closes) ... ok
+test_capture_routing_and_delete (test_gui.GuiTest.test_capture_routing_and_delete) ... ok
+test_navigation_and_resize (test_gui.GuiTest.test_navigation_and_resize) ... ok
+test_report_invalidation (test_gui.GuiTest.test_report_invalidation) ... ok
+test_stale_sample_rejected (test_gui.GuiTest.test_stale_sample_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 6.580s
+
+OK
+Cube test: {'A2 upper arm (mm)': 4.000000116547943, 'J2 shoulder zero (deg)': 0.5999997279736022} check RMS: 4.2496395067217914e-07
+Quantized: {'A2 upper arm (mm)': 4.0048705690684345, 'J2 shoulder zero (deg)': 0.5984115916533315} check RMS: 3.710758949805583 0.06809661027114865
