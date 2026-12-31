@@ -8,22 +8,18 @@ ROOT=Path(__file__).resolve().parent / 'assets'
 FACES=json.loads((ROOT/'faces.json').read_text(encoding='utf-8'))
 class App(tk.Tk):
     def __init__(self):
-        super().__init__(); self.title('MicroScribe Calibration Lab | Prototype 0.3.2'); self.geometry('1190x790'); self.minsize(960,650)
+        super().__init__(); self.title('MicroScribe Calibration Lab | Prototype 0.3.3'); self.geometry('1190x790'); self.minsize(960,650)
         self.p=None; self.corrected=None; self.report=None; self.info={}; self.rows=[]; self.latest=None; self.events=queue.Queue(); self.stop=threading.Event(); self.worker=None; self.sim=False; self.busy=False; self.last_button=0; self.nav_expanded=True; self.arm_points=None
         self.option_add('*Font',('Segoe UI',10)); self.configure(bg='#101e30'); style=ttk.Style(self); style.theme_use('clam'); style.configure('.',background='#14273b',foreground='#e4edf8',fieldbackground='#0d1c2d'); style.configure('TButton',padding=6,background='#24465f');style.map('TButton',background=[('active','#315979')]);style.configure('Treeview',rowheight=25,background='#102136',fieldbackground='#102136',foreground='#e4edf8');style.configure('Treeview.Heading',background='#24465f',foreground='#e4edf8');style.map('Treeview',background=[('selected','#166bc7')]);style.configure('TCombobox',foreground='#e4edf8',fieldbackground='#102136');style.map('TCombobox',fieldbackground=[('readonly','#102136')],foreground=[('readonly','#e4edf8')])
         top=tk.Frame(self,bg='#17324a',padx=16,pady=12);top.pack(fill='x');tk.Label(top,text='MICROSCRIBE / CALIBRATION LAB',fg='white',bg='#17324a',font=('Segoe UI',18,'bold')).pack(side='left'); self.nav_toggle=tk.Button(top,text='☰  Hide menu',command=self.toggle_nav,bg='#24465f',fg='white',activebackground='#315979',activeforeground='white',relief='flat',padx=10,pady=4);self.nav_toggle.pack(side='left',padx=18);self.status=tk.Label(top,text='OFFLINE',fg='#f8d995',bg='#17324a');self.status.pack(side='right')
         bar=ttk.Frame(self,padding=10);bar.pack(fill='x');ttk.Label(bar,text='COM port').pack(side='left');self.port=ttk.Combobox(bar,width=13);self.port.pack(side='left',padx=5);self.refresh();ttk.Button(bar,text='Refresh',command=self.refresh).pack(side='left');self.baud=ttk.Combobox(bar,width=10,values=[9600,19200,38400,57600,115200],state='readonly');self.baud.set('38400');self.baud.pack(side='left',padx=5);ttk.Button(bar,text='Connect',command=self.connect).pack(side='left');ttk.Button(bar,text='Disconnect',command=self.disconnect).pack(side='left',padx=4);ttk.Button(bar,text='Synthetic demo',command=self.demo).pack(side='left');ttk.Button(bar,text='Open session',command=self.load).pack(side='right');ttk.Button(bar,text='Save session',command=self.save).pack(side='right',padx=4)
         self.device=ttk.Label(self,text='Home arm with standard stylus before connecting. Close MUS first.',padding=(12,4));self.device.pack(fill='x'); self.workspace=ttk.Frame(self);self.workspace.pack(fill='both',expand=True,padx=8,pady=8)
-        # Explicit grid columns prevent platform-specific pack negotiation from
-        # allocating the same notebook width when the navigation collapses.
-        self.workspace.grid_rowconfigure(0,weight=1)
-        self.workspace.grid_columnconfigure(0,weight=0,minsize=203)
-        self.workspace.grid_columnconfigure(1,weight=1)
-        self.sidebar=tk.Frame(self.workspace,bg='#17324a',width=195)
-        self.sidebar.grid(row=0,column=0,sticky='nsew',padx=(0,8))
+        # Place the two outer panels explicitly. Their actual allocated width
+        # no longer depends on Tk's requested size or propagation behaviour.
+        self.sidebar=tk.Frame(self.workspace,bg='#17324a')
         self.sidebar.pack_propagate(False)
         self.content=ttk.Frame(self.workspace)
-        self.content.grid(row=0,column=1,sticky='nsew')
+        self.layout_navigation()
         self.content.grid_columnconfigure(0,weight=1)
         self.content.grid_rowconfigure(1,weight=1)
         self.content.grid_propagate(False)
@@ -76,11 +72,16 @@ class App(tk.Tk):
         ttk.Label(left,text='Base zero is not identifiable from\nan unregistered fixture. Start with\nupper arm only, then add parameters.').pack(anchor='w',pady=10);ttk.Button(left,text='Run calibration',command=self.solve).pack(fill='x');ttk.Button(left,text='Export candidate report',command=self.export).pack(fill='x',pady=5);ttk.Label(left,text='No firmware writes.\nIndependent verification required.').pack(anchor='w',pady=8)
         self.out=tk.Text(fit,bg='#0d1c2d',fg='#e4edf8',wrap='word',font=('Consolas',10),padx=10,pady=10);self.out.pack(side='right',fill='both',expand=True);self.out.insert('end','Collect measurements, then run calibration.\n');self.out.configure(state='disabled')
         self.tick_id=self.after(80,self.tick);self.protocol('WM_DELETE_WINDOW',self.quit_app)
+    def layout_navigation(self):
+        width=195 if self.nav_expanded else 52
+        offset=width+8
+        # Tk place combines relative and absolute dimensions. These sizes
+        # stay exact even when the window manager constrains the window.
+        self.sidebar.place(x=0,y=0,width=width,relheight=1)
+        self.content.place(x=offset,y=0,relwidth=1,width=-offset,relheight=1)
     def toggle_nav(self,event=None):
         self.nav_expanded=not self.nav_expanded
-        width=195 if self.nav_expanded else 52
-        self.sidebar.configure(width=width)
-        self.workspace.grid_columnconfigure(0,minsize=width+8)
+        self.layout_navigation()
         self.nav_toggle.configure(text='☰  Hide menu' if self.nav_expanded else '☰  Show menu')
         self.sync_nav()
         return 'break'

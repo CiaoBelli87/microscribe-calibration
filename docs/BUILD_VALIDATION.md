@@ -34,3 +34,20 @@ The build was correctly halted before packaging.
 - The preparation environment has no working graphical display, so
   this revised GUI test and the Windows executable build are pending
   GitHub Actions verification.
+
+## v0.3.3 explicit layout
+
+The user's standard and legacy Windows runner logs both confirmed 13/14
+tests passing in v0.3.2. The reported collapsed layout remained:
+window 1028, sidebar 195, content 809, canvas 385.
+
+- Removed grid/requested-size negotiation from the workspace's two outer
+  panels and use explicit Tk place allocation (195 or 52 pixels; 8px gap;
+  content width = actual workspace width minus sidebar and gap).
+- Changed GUI test to use the real toggle button and verify two successive
+  collapse/expand cycles, exact allocated sidebar width and content bounds,
+  plus at least 140 pixels of canvas gain corrected for window-width changes.
+- Added a display-independent sizing-command regression test. Total: 15 tests.
+- 11 headless tests passed locally (10 numerical/serial, 1 sizing contract).
+  The four real GUI tests and frozen EXE checks must still run on Windows CI.
+- No changes to kinematics, calibration solver, serial protocol or fixture.

@@ -1,8 +1,19 @@
 """Requires Tk display: xvfb-run -a python -m unittest -v test_gui on Linux."""
 import unittest,time
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from app import App
 from core import sample_factory
+class NavLayoutContractTest(unittest.TestCase):
+    def test_place_layout_requests(self):
+        # Verify the exact geometry passed to Tk without requiring a display.
+        app=Mock()
+        for expanded,width in ((True,195),(False,52),(True,195)):
+            app.nav_expanded=expanded
+            App.layout_navigation(app)
+            app.sidebar.place.assert_called_with(x=0,y=0,width=width,relheight=1)
+            app.content.place.assert_called_with(x=width+8,y=0,relwidth=1,
+                                                 width=-(width+8),relheight=1)
+
 class GuiTest(unittest.TestCase):
     def setUp(self):self.app=App();self.app.update();self.app.p=sample_factory();self.app.update_rows()
     def tearDown(self):self.app.destroy()
@@ -26,23 +37,29 @@ class GuiTest(unittest.TestCase):
                          ['Arm','SPAT Test','Cube Test','Solve & validate'])
         a.nb.select(0)
         a.geometry('1190x790')
-        self.wait_layout(lambda: a.canvas.winfo_ismapped() and
-                         a.sidebar.winfo_width()==195 and a.canvas.winfo_width()>1,
-                         a, 'initial expanded layout')
-        before=a.canvas.winfo_width()
-        content_before=a.content.winfo_width()
-        a.toggle_nav()
-        self.wait_layout(lambda: a.sidebar.winfo_width()==52 and
-                         a.content.winfo_width()>content_before and
-                         a.canvas.winfo_width()>before, a, 'collapsed layout')
-        self.assertFalse(a.nav_expanded)
-        # Require essentially all recovered navigation width to reach the arm.
-        self.assertGreaterEqual(a.canvas.winfo_width()-before, 140)
-        a.toggle_nav()
-        self.wait_layout(lambda: a.sidebar.winfo_width()==195 and
-                         a.content.winfo_width()==content_before and
-                         a.canvas.winfo_width()==before, a, 'restored layout')
-        self.assertTrue(a.nav_expanded)
+
+        def layout_is(width):
+            return (a.canvas.winfo_ismapped() and a.canvas.winfo_width()>1
+                    and a.sidebar.winfo_width()==width
+                    and a.content.winfo_x()==width+8
+                    and a.content.winfo_width()==a.workspace.winfo_width()-width-8)
+
+        self.wait_layout(lambda: layout_is(195), a, 'initial expanded layout')
+        # The Windows runner can constrain 1190px to 1028px. Compare canvas
+        # width relative to the actual workspace, rather than window size.
+        initial=a.canvas.winfo_width()-a.workspace.winfo_width()
+        for _ in range(2):
+            a.nav_toggle.invoke()
+            self.wait_layout(lambda: layout_is(52) and
+                             a.canvas.winfo_width()-a.workspace.winfo_width()>=initial+140,
+                             a, 'collapsed layout')
+            self.assertFalse(a.nav_expanded)
+            a.nav_toggle.invoke()
+            self.wait_layout(lambda: layout_is(195) and
+                             abs(a.canvas.winfo_width()-a.workspace.winfo_width()-initial)<=3,
+                             a, 'restored layout')
+            self.assertTrue(a.nav_expanded)
+
     def test_capture_routing_and_delete(self):
         a=self.app;self.fresh();a.nb.select(0);a.capture();self.assertEqual(len(a.rows),0);a.nb.select(1);a.capture();a.nb.select(2);a.capture();self.assertEqual([r['kind'] for r in a.rows],['seat','face']);self.assertEqual(len(a.tables['seat'].get_children()),1);self.assertEqual(len(a.tables['face'].get_children()),1);a.tables['seat'].selection_set('0');a.delete('seat');self.assertEqual([r['kind'] for r in a.rows],['face']);self.assertEqual(len(a.tables['face'].get_children()),1)
     def test_stale_sample_rejected(self):
